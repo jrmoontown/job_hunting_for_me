@@ -18,6 +18,8 @@ import { openSessionForm } from './views/study.js';
 import { getPlan } from './plan.js';
 import { renderMoney, openExpenseForm } from './views/money.js';
 import { monthSummary, won, monthLabel, thisMonth } from './money.js';
+import { renderScout, scoutStats, openPostingForm } from './views/scout.js';
+import { isScoutReady } from './scout.js';
 
 /**
  * 화면 구성 — 홈 · 취준(공고/전형/현황) · 공부 · 투두 · 캘린더, 설정은 상단 톱니.
@@ -26,14 +28,15 @@ import { monthSummary, won, monthLabel, thisMonth } from './money.js';
 const ROUTES = {
   home: { title: '홈', icon: 'calendar', render: (el2) => renderHome(el2, { goTo }), caption: () => homeCaption() },
   jobhunt: { title: '취준', icon: 'briefcase', render: (el2) => renderJobhunt(el2, { sub, goTo }), caption: () => jobhuntCaption() },
+  scout: { title: '채용공고', icon: 'search', render: (el2) => renderScout(el2, { goTo }), caption: () => scoutCaption() },
   study: { title: '공부', icon: 'book', render: renderStudy, caption: () => studyCaption() },
   todos: { title: '투두', icon: 'check', render: renderTodos, caption: () => todosCaption() },
   money: { title: '가계부', icon: 'wallet', render: renderMoney, caption: () => moneyCaption() },
   settings: { title: '설정', icon: 'gear', render: (el2) => renderSettings(el2, { applyTheme }), caption: () => '' },
 };
-/** 모바일 하단 탭 — 홈(캘린더) · 취준 · 공부 · 투두 · 가계부 */
-const TAB_ORDER = ['home', 'jobhunt', 'study', 'todos', 'money'];
-const SIDE_ORDER = ['home', 'jobhunt', 'study', 'todos', 'money', 'settings'];
+/** 모바일 하단 탭 — 홈(캘린더) · 취준 · 채용공고 · 공부 · 투두 · 가계부 */
+const TAB_ORDER = ['home', 'jobhunt', 'scout', 'study', 'todos', 'money'];
+const SIDE_ORDER = ['home', 'jobhunt', 'scout', 'study', 'todos', 'money', 'settings'];
 
 const view = document.getElementById('view');
 let current = '';
@@ -79,6 +82,11 @@ function studyCaption() {
   if (s.todays.length) return `오늘 ${s.todays.filter((x) => x.done).length}/${s.todays.length} 완료${s.missed.length ? ` · 못 함 ${s.missed.length}` : ''}`;
   return s.next ? `다음 공부 ${s.next.date.slice(5).replace('-', '/')}` : `교재 ${s.studies.length}개`;
 }
+function scoutCaption() {
+  const s = scoutStats();
+  if (!isScoutReady() && !s.total) return '사람인 공고를 찾고 모아 두는 곳';
+  return s.active ? `저장 ${s.active}건${s.soon ? ` · 3일 내 마감 ${s.soon}건` : ''}` : '사람인 공고 검색';
+}
 function todosCaption() {
   const open = getTodos().filter((t) => !t.done).length;
   return open ? `진행 중 ${open}건` : '모두 완료!';
@@ -97,7 +105,7 @@ function urgentCount() {
 /* 네비게이션                                                            */
 /* ------------------------------------------------------------------ */
 function buildNav() {
-  const badges = { jobhunt: urgentCount() + overdueResultCount(), study: studyStats().missed.length };
+  const badges = { jobhunt: urgentCount() + overdueResultCount(), scout: scoutStats().soon, study: studyStats().missed.length };
   const item = (cls, badgeCls) => (key) => `
     <a class="${cls}" href="#/${key}" ${current === key ? 'aria-current="page"' : ''}>
       ${icons[ROUTES[key].icon]}
@@ -182,6 +190,7 @@ document.getElementById('fab').addEventListener('click', () => {
   else if (current === 'jobhunt' && sub === 'jobs') openJobForm();
   else if (current === 'study') openSessionForm();
   else if (current === 'money') openExpenseForm();
+  else if (current === 'scout') openPostingForm();
   else openAddChooser();
 });
 

@@ -1479,3 +1479,34 @@ button.settings-row:hover { background: var(--surface-hover); }
 @media (min-width: 1024px) {
   .money-actions { max-width: 420px; margin-left: auto; }
 }
+
+/* --------------------------------------------------------------------------
+   채용공고 (사람인 검색 · 저장함)
+-------------------------------------------------------------------------- */
+.scout-filters { display: grid; grid-template-columns: 1.1fr 1fr 1.1fr; gap: 8px; }
+.scout-filters .select { font-size: 14px; padding-left: 12px; padding-right: 30px; background-position: right 8px center; }
+.scout-saved-searches { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.scout-search-chip { display: inline-flex; align-items: center; gap: 2px; padding-right: 4px; }
+.scout-search-chip > button { display: inline-flex; align-items: center; gap: 5px; color: inherit; font: inherit; }
+.scout-search-chip svg { width: 14px; height: 14px; }
+.scout-search-chip__x { padding: 2px; border-radius: var(--r-full); color: var(--text-tertiary) !important; }
+.scout-search-chip__x:hover { background: var(--surface-hover); color: var(--danger) !important; }
+.chip--ghost { border-style: dashed; color: var(--text-tertiary); display: inline-flex; align-items: center; gap: 4px; }
+.chip--ghost svg { width: 14px; height: 14px; }
+.scout-card__title {
+  white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.scout-card__sub { font-size: 12.5px; color: var(--text-tertiary); margin: 2px 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scout-card .job-card__top .badge { font-weight: 600; }
+.scout-save[aria-pressed="true"] { color: var(--primary); }
+.scout-save:hover { color: var(--primary); }
+.scout-loading { text-align: center; color: var(--text-tertiary); font-size: 14px; padding: 36px 0; }
+.scout-info { display: grid; gap: 8px; margin: 0; }
+.scout-info > div { display: grid; grid-template-columns: 64px 1fr; gap: 10px; font-size: 14px; }
+.scout-info dt { color: var(--text-tertiary); font-weight: 500; }
+.scout-info dd { margin: 0; color: var(--text); word-break: keep-all; }
+@media (max-width: 380px) {
+  .scout-filters { grid-template-columns: 1fr 1fr; }
+  .scout-filters #scoutSort { grid-column: span 2; }
+  .tabbar__item { font-size: 10px; }
+}

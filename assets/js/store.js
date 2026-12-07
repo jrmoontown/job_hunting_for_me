@@ -28,6 +28,10 @@ const state = {
   expenses: [],
   /** 정기결제 — 구독·통신비·보험 등 매달/매년 빠져나가는 것 */
   subscriptions: [],
+  /** 채용공고 — 사람인 검색 등에서 저장해 둔 공고 (지원 결정 전 단계) */
+  postings: [],
+  /** 채용공고 — 자주 쓰는 검색 조건 */
+  searches: [],
   /** 삭제 이력(tombstone) — 다른 기기에서 병합할 때 부활을 막는다 */
   deleted: {}, // { [id]: deletedAtISO }
   meta: { updatedAt: '', seedVersion: 0 },
@@ -40,6 +44,7 @@ const settings = {
   gistOwner: '',
   autoSync: true,
   lastSyncAt: '',
+  scoutProxyUrl: '',        // 사람인 검색 프록시(Cloudflare Worker) 주소
 };
 
 /* ------------------------------------------------------------------ */
@@ -58,6 +63,7 @@ function persist() {
     localStorage.setItem(LS_KEY, JSON.stringify({
       jobs: state.jobs, todos: state.todos, events: state.events,
       studies: state.studies, sessions: state.sessions, expenses: state.expenses, subscriptions: state.subscriptions,
+      postings: state.postings, searches: state.searches,
       deleted: state.deleted, meta: state.meta,
     }));
   } catch { /* 시크릿 모드 등에서 저장 실패해도 앱은 동작해야 한다 */ }
@@ -84,6 +90,8 @@ export function load() {
     state.sessions = Array.isArray(raw.sessions) ? raw.sessions : [];
     state.expenses = Array.isArray(raw.expenses) ? raw.expenses : [];
     state.subscriptions = Array.isArray(raw.subscriptions) ? raw.subscriptions : [];
+    state.postings = Array.isArray(raw.postings) ? raw.postings : [];
+    state.searches = Array.isArray(raw.searches) ? raw.searches : [];
     state.deleted = raw.deleted && typeof raw.deleted === 'object' ? raw.deleted : {};
     state.meta = raw.meta || { updatedAt: now(), seedVersion: 0 };
     state.jobs.forEach(normalizeJob);
@@ -506,6 +514,58 @@ export function deleteSubscription(id) {
 }
 
 /* ------------------------------------------------------------------ */
+/* 채용공고 — 저장한 공고 · 검색 조건                                       */
+/* ------------------------------------------------------------------ */
+export const getPostings = () => state.postings;
+export const getPosting = (id) => state.postings.find((x) => x.id === id);
+export const findPostingBySource = (sourceId) => (sourceId ? state.postings.find((x) => x.sourceId === sourceId) : null);
+export const getSearches = () => state.searches;
+
+const POSTING_DEFAULTS = {
+  source: 'manual', sourceId: '', url: '', company: '', title: '', location: '', jobType: '',
+  experience: '', education: '', salary: '', keyword: '', deadline: '', closeType: '',
+  status: 'interest', memo: '', jobId: '',
+};
+
+export function addPosting(data) {
+  const item = { id: uid(), ...POSTING_DEFAULTS, ...data, createdAt: now(), updatedAt: now() };
+  state.postings.push(item);
+  persist(); emit('postings');
+  return item;
+}
+
+export function updatePosting(id, patch) {
+  const x = getPosting(id);
+  if (!x) return null;
+  Object.assign(x, patch, { updatedAt: now() });
+  persist(); emit('postings');
+  return x;
+}
+
+export function deletePosting(id) {
+  const i = state.postings.findIndex((x) => x.id === id);
+  if (i < 0) return;
+  state.postings.splice(i, 1);
+  state.deleted[id] = now();
+  persist(); emit('postings');
+}
+
+export function addSearch(data) {
+  const item = { id: uid(), name: '', params: {}, ...data, createdAt: now(), updatedAt: now() };
+  state.searches.push(item);
+  persist(); emit('searches');
+  return item;
+}
+
+export function deleteSearch(id) {
+  const i = state.searches.findIndex((x) => x.id === id);
+  if (i < 0) return;
+  state.searches.splice(i, 1);
+  state.deleted[id] = now();
+  persist(); emit('searches');
+}
+
+/* ------------------------------------------------------------------ */
 /* 내보내기 / 가져오기 / 병합                                            */
 /* ------------------------------------------------------------------ */
 export function serialize() {
@@ -520,6 +580,8 @@ export function serialize() {
     sessions: state.sessions,
     expenses: state.expenses,
     subscriptions: state.subscriptions,
+    postings: state.postings,
+    searches: state.searches,
     deleted: state.deleted,
     meta: state.meta,
   };
@@ -557,6 +619,8 @@ export function mergeSnapshot(remote) {
   state.sessions = mergeList(state.sessions, remote.sessions);
   state.expenses = mergeList(state.expenses, remote.expenses);
   state.subscriptions = mergeList(state.subscriptions, remote.subscriptions);
+  state.postings = mergeList(state.postings, remote.postings);
+  state.searches = mergeList(state.searches, remote.searches);
   persist(); emit('all');
 }
 
@@ -570,6 +634,8 @@ export function replaceAll(snapshot) {
   state.sessions = Array.isArray(snapshot.sessions) ? snapshot.sessions : [];
   state.expenses = Array.isArray(snapshot.expenses) ? snapshot.expenses : [];
   state.subscriptions = Array.isArray(snapshot.subscriptions) ? snapshot.subscriptions : [];
+  state.postings = Array.isArray(snapshot.postings) ? snapshot.postings : [];
+  state.searches = Array.isArray(snapshot.searches) ? snapshot.searches : [];
   state.deleted = snapshot.deleted && typeof snapshot.deleted === 'object' ? snapshot.deleted : {};
   state.jobs.forEach(normalizeJob);
   persist(); emit('all');

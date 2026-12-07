@@ -1,5 +1,5 @@
 /* 오늘의 상민 — 오프라인 캐시 */
-const CACHE = 'jobhunt-v12';
+const CACHE = 'jobhunt-v13';
 const SHELL = [
   './',
   './index.html',
@@ -25,6 +25,8 @@ const SHELL = [
   './assets/js/views/dashboard.js',
   './assets/js/views/settings.js',
   './assets/js/views/jobShared.js',
+  './assets/js/scout.js',
+  './assets/js/views/scout.js',
   './assets/icons/icon.svg',
   './manifest.webmanifest',
 ];
