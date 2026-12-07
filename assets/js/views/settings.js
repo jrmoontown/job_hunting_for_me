@@ -5,6 +5,7 @@ import { getSettings, persistSettings, serialize, replaceAll, resetAll } from '.
 import { connect, disconnect, syncNow, isConfigured, getSyncState, pagesStatusUrl, repoUrl } from '../sync.js';
 import { buildStatusMarkdown } from '../status.js';
 import { esc, icons, openSheet, closeSheet, confirmSheet, toast } from '../ui.js';
+import { openScoutSetup } from './scout.js';
 
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* 아래 폴백 */ }
@@ -90,6 +91,20 @@ export function renderSettings(root, { applyTheme }) {
           </div>
           <span class="settings-row__arrow">${icons.chevronRight}</span>
         </button>`}
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <p class="settings-group__title">채용공고 검색</p>
+      <div class="settings-list">
+        <button class="settings-row" data-act="scout-setup">
+          <span class="settings-row__icon" ${settings.scoutProxyUrl ? 'style="background:var(--success-weak);color:var(--success)"' : ''}>${icons.search}</span>
+          <div class="settings-row__text">
+            <p class="settings-row__title">${settings.scoutProxyUrl ? '사람인 검색 연결됨' : '사람인 검색 연결하기'}</p>
+            <p class="settings-row__desc">${settings.scoutProxyUrl ? esc(settings.scoutProxyUrl.replace(/^https?:\/\//, '')) : 'Cloudflare Worker 주소를 넣으면 채용공고 탭에서 검색돼요'}</p>
+          </div>
+          <span class="settings-row__arrow">${icons.chevronRight}</span>
+        </button>
       </div>
     </div>
 
@@ -299,6 +314,7 @@ export function renderSettings(root, { applyTheme }) {
   });
 
   /* ---------------- 테마 ---------------- */
+  root.querySelector('[data-act="scout-setup"]').addEventListener('click', () => openScoutSetup(() => renderSettings(root, { applyTheme })));
   root.querySelector('[data-act="theme"]').addEventListener('click', () => {
     const s = getSettings();
     const order = ['auto', 'light', 'dark'];
